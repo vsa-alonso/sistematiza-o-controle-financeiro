@@ -1,0 +1,82 @@
+import json
+from datetime import datetime
+
+class PlanejadorFinanceiro:
+    def __init__(self, arquivo="transacoes.json"):
+        self.arquivo = arquivo
+        self.transacoes = []
+        self.carregar_dados()
+
+    def carregar_dados(self):
+        try:
+            with open(self.arquivo, "r") as f:
+                self.transacoes = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            self.transacoes = []
+
+    def salvar_dados(self):
+        with open(self.arquivo, "w") as f:
+            json.dump(self.transacoes, f, indent=4)
+
+    def adicionar_transacao(self, tipo, valor, categoria):
+        transacao = {
+            "tipo": tipo,
+            "valor": valor,
+            "categoria": categoria,
+            "data": datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        }
+        self.transacoes.append(transacao)
+        self.salvar_dados()
+        print(f"✅ {tipo} registrada com sucesso!")
+
+    def calcular_saldo(self):
+        receitas = sum(t["valor"] for t in self.transacoes if t["tipo"] == "Receita")
+        despesas = sum(t["valor"] for t in self.transacoes if t["tipo"] == "Despesa")
+        return receitas - despesas
+
+    def listar_transacoes(self):
+        if not self.transacoes:
+            print("Nenhuma transação registrada.")
+            return
+        for t in self.transacoes:
+            print(f"{t['data']} - {t['tipo']} | {t['categoria']} | R$ {t['valor']:.2f}")
+
+# ---------------------- MENU ----------------------
+def menu():
+    sistema = PlanejadorFinanceiro()
+
+    while True:
+        print("\n=== Planejador Financeiro ===")
+        print("1. Adicionar Receita")
+        print("2. Adicionar Despesa")
+        print("3. Consultar Saldo")
+        print("4. Listar Transações")
+        print("0. Sair")
+        opcao = input("Escolha uma opção: ")
+
+        if opcao == "1":
+            valor = float(input("Digite o valor da receita: "))
+            categoria = input("Digite a categoria (ex.: salário, freelance): ")
+            sistema.adicionar_transacao("Receita", valor, categoria)
+
+        elif opcao == "2":
+            valor = float(input("Digite o valor da despesa: "))
+            categoria = input("Digite a categoria (ex.: alimentação, transporte): ")
+            sistema.adicionar_transacao("Despesa", valor, categoria)
+
+        elif opcao == "3":
+            print(f"💰 Saldo Atual: R$ {sistema.calcular_saldo():.2f}")
+
+        elif opcao == "4":
+            print("\n--- Transações ---")
+            sistema.listar_transacoes()
+
+        elif opcao == "0":
+            print("Saindo... Até mais!")
+            break
+
+        else:
+            print("❌ Opção inválida! Tente novamente.")
+
+if __name__ == "__main__":
+    menu()
